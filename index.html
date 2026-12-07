@@ -131,6 +131,8 @@
   .lblist .sc{font-family:Orbitron,sans-serif;font-weight:700;font-size:16px}
   .lbempty{color:rgba(255,255,255,.55);font-size:14px;padding:22px;text-align:center}
   #lb{z-index:6;background:rgba(6,4,15,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  .linkbtn{font-family:inherit;font-size:13px;color:rgba(90,240,255,.8);background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;margin:-10px 0 18px;padding:4px 8px}
+  .linkbtn:hover{color:#5af0ff}
 </style>
 </head>
 <body>
@@ -174,6 +176,7 @@
     <button type="submit" class="btn2" id="submitBtn">SUBMIT SCORE</button>
   </form>
   <div class="smsg" id="submitMsg"></div>
+  <button type="button" class="linkbtn" id="changeName" style="display:none">Not you? Change name</button>
   <div class="row2">
     <button class="btn" id="againBtn">AGAIN</button>
     <button class="btn2" id="lbBtnOver">🏆 LEADERBOARD</button>
@@ -846,22 +849,74 @@
   $('lbBtnOver').addEventListener('click', openLB);
   $('lbClose').addEventListener('click', () => lbEl.classList.add('hidden'));
 
+  // Remembered player: after the first submit, the name lives on this device and
+  // every new personal best is posted automatically.
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  };
+  const savedPlayer = () => {
+    const name = store.get('nova-name') || '';
+    return (name && !isRude(name)) ? { name, place: store.get('nova-place') || '' } : null;
+  };
+  const sentBest = () => parseInt(store.get('nova-sent-best') || '0', 10) || 0;
+
+  function showForm(show) {
+    $('submitForm').style.display = show ? '' : 'none';
+    $('changeName').style.display = (!show && savedPlayer() && finalScore > 0) ? '' : 'none';
+  }
+
+  async function sendScore(name, place, auto) {
+    const msg = $('submitMsg');
+    submitted = true;
+    $('submitBtn').disabled = true;
+    msg.textContent = auto ? `Saving your score as ${name}…` : 'Sending…';
+    const g = await detectPlace();
+    const cc = (place && g.country && place.toLowerCase().includes(g.country.toLowerCase())) ? g.cc : '';
+    try {
+      myLastId = await postScore(name, place, cc, finalScore);
+      store.set('nova-name', name); store.set('nova-place', place);
+      store.set('nova-sent-best', String(Math.max(sentBest(), finalScore)));
+      let rank = '';
+      try { const above = await countAbove(finalScore); rank = ` You're #${above + 1} in the world!`; } catch (err) {}
+      msg.textContent = `✓ Saved as ${name}.${rank}`;
+      showForm(false);
+      if (!auto) openLB();
+    } catch (err) {
+      submitted = false;
+      $('submitBtn').disabled = false;
+      msg.textContent = "Couldn't send it. Check your internet and try again.";
+      showForm(true);
+    }
+  }
+
   function setupSubmit() {
     submitted = false;
     finalScore = score;
-    const form = $('submitForm'), msg = $('submitMsg'), wr = $('worldRec');
+    const msg = $('submitMsg'), wr = $('worldRec');
     msg.textContent = ''; wr.textContent = '';
     $('submitBtn').disabled = false;
-    form.style.display = (lbOn() && finalScore > 0) ? '' : 'none';
-    if (!lbOn()) return;
-    let savedName = '', savedPlace = null;
-    try { savedName = localStorage.getItem('nova-name') || ''; savedPlace = localStorage.getItem('nova-place'); } catch (e) {}
-    $('inName').value = savedName;
+    showForm(false);
+    $('changeName').style.display = 'none';
+    if (!lbOn() || finalScore <= 0) return;
+
+    const me = savedPlayer();
+    $('inName').value = me ? me.name : (store.get('nova-name') && !isRude(store.get('nova-name')) ? store.get('nova-name') : '');
+    const savedPlace = store.get('nova-place');
     if (savedPlace !== null) $('inPlace').value = savedPlace;
     else detectPlace().then(g => { if (!$('inPlace').value) $('inPlace').value = g.place; });
+
+    if (me) {
+      // returning player: no typing needed
+      if (finalScore > sentBest()) sendScore(me.name, me.place, true);
+      else { msg.textContent = `Your best on the leaderboard is ${sentBest().toLocaleString()}. Beat it to move up!`; showForm(false); }
+    } else {
+      showForm(true);
+    }
+
     fetchTop().then(rows => {
-      if (!rows[0]) { if (finalScore > 0) { wr.innerHTML = '<b>No world record yet.</b> Submit yours!'; } return; }
-      if (finalScore > rows[0].score) { wr.innerHTML = '<b>★ NEW WORLD RECORD ★</b> Submit it!'; return; }
+      if (!rows[0]) { wr.innerHTML = '<b>No world record yet.</b> Grab it!'; return; }
+      if (finalScore > rows[0].score) { wr.innerHTML = '<b>★ NEW WORLD RECORD ★</b>'; return; }
       wr.textContent = 'World record: ';
       const b = document.createElement('b'); b.textContent = rows[0].score.toLocaleString();
       wr.append(b, document.createTextNode(` by ${safeName(rows[0].name)}, ${flag(rows[0].cc)} ${safePlace(rows[0].place) || 'somewhere'}`));
@@ -877,24 +932,17 @@
     if (!name) { msg.textContent = 'Type your name first.'; $('inName').focus(); return; }
     if (isRude($('inName').value) || isRude(name)) { msg.textContent = "That name isn't allowed. Please pick a different one."; $('inName').focus(); return; }
     if (isRude($('inPlace').value) || isRude(place)) { msg.textContent = "That place isn't allowed. Please type a real city or leave it empty."; $('inPlace').focus(); return; }
-    submitted = true;
-    $('submitBtn').disabled = true;
-    msg.textContent = 'Sending…';
-    try { localStorage.setItem('nova-name', name); localStorage.setItem('nova-place', place); } catch (err) {}
-    const g = await detectPlace();
-    const cc = (place && g.country && place.toLowerCase().includes(g.country.toLowerCase())) ? g.cc : '';
-    try {
-      myLastId = await postScore(name, place, cc, finalScore);
-      let extra = '';
-      try { const above = await countAbove(finalScore); extra = ` You're #${above + 1} in the world!`; } catch (err) {}
-      msg.textContent = 'Score submitted!' + extra;
-      $('submitForm').style.display = 'none';
-      openLB();
-    } catch (err) {
-      submitted = false;
-      $('submitBtn').disabled = false;
-      msg.textContent = "Couldn't send it. Check your internet and try again.";
-    }
+    sendScore(name, place, false);
+  });
+  $('changeName').addEventListener('click', () => {
+    const me = savedPlayer();
+    if (me) { $('inName').value = me.name; $('inPlace').value = me.place; }
+    submitted = false;
+    $('submitBtn').disabled = false;
+    $('submitMsg').textContent = 'Type the name you want. This score will be saved under it, and future bests will use it too.';
+    showForm(true);
+    $('inName').focus();
+    $('inName').select();
   });
   $('inName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('inPlace').focus(); } });
 
