@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="NOVA — a neon arcade survival game. Collect sparks, charge your Nova, and blow everything apart. Play free in your browser.">
 <meta name="theme-color" content="#06040f">
 <meta property="og:title" content="NOVA — neon arcade survival">
@@ -58,6 +61,41 @@
   .stats b{display:block;font-family:Orbitron,sans-serif;font-size:22px;color:#fff;letter-spacing:.05em;margin-top:6px}
   #pause .big{font-size:clamp(40px,7vw,80px)}
   .mute{position:fixed;left:28px;bottom:24px;font-size:11px;letter-spacing:.2em;color:rgba(255,255,255,.35);z-index:6;pointer-events:none}
+
+  /* ---------- phones / touch ---------- */
+  html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;touch-action:none}
+  .score{left:calc(28px + env(safe-area-inset-left));top:calc(22px + env(safe-area-inset-top))}
+  .best{right:calc(28px + env(safe-area-inset-right));top:calc(26px + env(safe-area-inset-top))}
+  .lives{right:calc(28px + env(safe-area-inset-right));top:calc(56px + env(safe-area-inset-top))}
+  .t-only{display:none}
+  body.touch .t-only{display:inline}
+  body.touch .k-only{display:none}
+  .tbtn{display:none;position:fixed;z-index:4;touch-action:none;-webkit-user-select:none;user-select:none;font-family:Orbitron,sans-serif;font-weight:900;cursor:pointer}
+  body.touch.playing .tbtn{display:block}
+  #novaBtn{right:calc(22px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;
+    border:2px solid rgba(255,214,90,.3);background:rgba(255,214,90,.06);color:rgba(255,214,90,.45);font-size:13px;letter-spacing:.12em;transition:background .2s,color .2s}
+  #novaBtn.ready{background:radial-gradient(circle,#ffe08a 0%,#ff9a3c 100%);color:#06040f;border-color:#fff;
+    box-shadow:0 0 30px #ffd65a,0 0 70px rgba(255,214,90,.5);animation:npulse .6s ease-in-out infinite alternate}
+  @keyframes npulse{from{transform:scale(.93)}to{transform:scale(1.05)}}
+  #pauseBtn{left:50%;transform:translateX(-50%);top:calc(18px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;
+    border:1px solid rgba(255,255,255,.2);background:rgba(10,10,20,.4);color:rgba(255,255,255,.75);font-size:14px;letter-spacing:.05em}
+  body.touch .meter{left:calc(22px + env(safe-area-inset-left));transform:none;width:calc(100% - 170px);max-width:360px;text-align:left;bottom:calc(32px + env(safe-area-inset-bottom))}
+  body.touch .mlabel{padding-left:0;letter-spacing:.25em}
+  @media (max-width:640px){
+    .score{font-size:26px}
+    .combo{font-size:13px}
+    .tag{font-size:11px;letter-spacing:.3em}
+    .how{gap:16px;margin:28px 0 30px;padding:0 20px}
+    .how div{width:100%;max-width:300px}
+    .stats{gap:22px;font-size:10px}
+    .stats b{font-size:18px}
+    .btn{font-size:15px;padding:15px 38px 15px 44px}
+    .small{letter-spacing:.06em;padding:0 18px;line-height:1.6}
+  }
+  @media (max-height:500px){
+    .how{display:none}
+    .tag{margin-bottom:24px}
+  }
 </style>
 </head>
 <body>
@@ -76,12 +114,12 @@
   <div class="title">NOVA</div>
   <div class="tag">collect light · survive · detonate</div>
   <div class="how">
-    <div><b><span class="dot" style="background:#5af0ff;box-shadow:0 0 10px #5af0ff"></span>MOVE</b>Your orb follows the mouse. Don't touch anything red, orange or green.</div>
+    <div><b><span class="dot" style="background:#5af0ff;box-shadow:0 0 10px #5af0ff"></span>MOVE</b><span class="k-only">Your orb follows the mouse.</span><span class="t-only">Drag anywhere on the screen to steer.</span> Don't touch anything red, orange or green.</div>
     <div><b><span class="dot" style="background:#ffd65a;box-shadow:0 0 10px #ffd65a"></span>COLLECT</b>Grab sparks fast to build your combo and charge the Nova.</div>
-    <div><b><span class="dot" style="background:#ff9a3c;box-shadow:0 0 10px #ff9a3c"></span>DETONATE</b>When it's full, click or press Space to blow everything nearby apart.</div>
+    <div><b><span class="dot" style="background:#ff9a3c;box-shadow:0 0 10px #ff9a3c"></span>DETONATE</b>When it's full, <span class="k-only">click or press Space</span><span class="t-only">tap the NOVA button</span> to blow everything nearby apart.</div>
   </div>
   <button class="btn" id="playBtn">PLAY</button>
-  <div class="small">P pause · M mute · sound on</div>
+  <div class="small"><span class="k-only">P pause · M mute · sound on</span><span class="t-only">Turn your sound on · works in portrait or landscape</span></div>
 </div>
 
 <div class="screen hidden" id="over">
@@ -94,20 +132,26 @@
     <div>Best combo<b id="stCombo">x1</b></div>
   </div>
   <button class="btn" id="againBtn">AGAIN</button>
-  <div class="small">or press Enter</div>
+  <div class="small k-only">or press Enter</div>
 </div>
 
 <div class="screen hidden" id="pause">
   <div class="big">PAUSED</div>
-  <div class="small">P or click to resume</div>
+  <div class="small"><span class="k-only">P or click to resume</span><span class="t-only">Tap to resume</span></div>
 </div>
 
 <div class="mute" id="muteLbl"></div>
+<button class="tbtn" id="novaBtn">NOVA</button>
+<button class="tbtn" id="pauseBtn">II</button>
 
 <script>
 (() => {
   const C = document.getElementById('c'), ctx = C.getContext('2d');
-  let W = 0, H = 0, DPR = 1;
+  let W = 0, H = 0, DPR = 1, VIEW = 1;
+  let isTouch = false;
+  try { isTouch = window.matchMedia('(pointer: coarse)').matches; } catch (e) {}
+  function setBody(cls) { document.body.className = cls + (isTouch ? ' touch' : ''); }
+  function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
   const rnd = (a, b) => a + Math.random() * (b - a);
   const TAU = Math.PI * 2;
 
@@ -182,10 +226,13 @@
     for (let i = 0; i < n; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, z: rnd(0.2, 1), tw: rnd(0, TAU) });
   }
   function resize() {
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth; H = window.innerHeight;
-    C.width = Math.floor(W * DPR); C.height = Math.floor(H * DPR);
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const sw = window.innerWidth, sh = window.innerHeight;
+    // on small touch screens, zoom the world out a bit so the game plays the same as on a laptop
+    VIEW = isTouch ? Math.max(0.68, Math.min(1, Math.min(sw, sh) / 560)) : 1;
+    DPR = Math.min(window.devicePixelRatio || 1, isTouch ? 1.75 : 2);
+    W = sw / VIEW; H = sh / VIEW;
+    C.width = Math.floor(sw * DPR); C.height = Math.floor(sh * DPR);
+    ctx.setTransform(DPR * VIEW, 0, 0, DPR * VIEW, 0, 0);
     buildGrid(); buildStars();
   }
 
@@ -269,7 +316,7 @@
     burst(P.x, P.y, COL.gold, 60, 12, 14);
     burst(P.x, P.y, COL.white, 20, 8, 8);
     shake = Math.max(shake, 16); slowT = 14;
-    sfx.nova();
+    sfx.nova(); buzz(50);
   }
 
   function hurt() {
@@ -284,9 +331,9 @@
       const e = enemies[i];
       if (Math.hypot(e.x - P.x, e.y - P.y) < 190) { burst(e.x, e.y, e.col, 14, 6, 10); enemies.splice(i, 1); }
     }
-    sfx.hit();
+    sfx.hit(); buzz([80, 50, 140]);
     if (P.lives <= 0) {
-      mode = 'dying'; dieT = 85; document.body.className = 'dying';
+      mode = 'dying'; dieT = 85; setBody('dying'); buzz(400);
       burst(P.x, P.y, COL.white, 80, 16, 16); burst(P.x, P.y, COL.violet, 60, 11, 18);
       wave(P.x, P.y, 90); shake = 40; slowT = 40;
       sfx.die();
@@ -309,9 +356,9 @@
     if (mode === 'play') {
       elapsed += dt / 60;
       // player
-      const k = Math.min(1, 0.2 * dt);
+      const k = Math.min(1, (isTouch ? 0.35 : 0.2) * dt);
       let mx = (ptr.x - P.x) * k, my = (ptr.y - P.y) * k;
-      const m = Math.hypot(mx, my), cap = 14 * dt;
+      const m = Math.hypot(mx, my), cap = (isTouch ? 17 : 14) * dt;
       if (m > cap) { mx *= cap / m; my *= cap / m; }
       P.x = Math.max(P.r, Math.min(W - P.r, P.x + mx));
       P.y = Math.max(P.r, Math.min(H - P.r, P.y + my));
@@ -551,8 +598,8 @@
         if (nova >= 1) drawGlow(COL.gold, P.x, P.y, 40 + Math.sin(T * 10) * 6, 0.45);
       }
       // cursor marker
-      ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.arc(ptr.x, ptr.y, 5, 0, TAU); ctx.stroke();
+      if (!isTouch) ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1;
+      if (!isTouch) { ctx.beginPath(); ctx.arc(ptr.x, ptr.y, 5, 0, TAU); ctx.stroke(); }
     }
 
     // popups
@@ -571,13 +618,14 @@
   // ---------- HUD ----------
   const $ = id => document.getElementById(id);
   const elScore = $('score'), elCombo = $('combo'), elBest = $('best'), elFill = $('fill'), elMeter = $('meter'), elLabel = $('mlabel'), livesEls = $('lives').children;
+  const novaBtn = $('novaBtn'), pauseBtn = $('pauseBtn');
   let hs = {};
   function hud() {
     if (!P) return;
     if (hs.score !== score) { elScore.textContent = score.toLocaleString(); hs.score = score; }
     if (hs.combo !== combo) { elCombo.textContent = 'x' + combo; elCombo.style.opacity = combo > 1 ? 1 : 0.35; hs.combo = combo; }
     const b = Math.max(best, score); if (hs.best !== b) { elBest.textContent = b.toLocaleString(); hs.best = b; }
-    const n = Math.round(nova * 100); if (hs.nova !== n) { elFill.style.width = n + '%'; hs.nova = n; const r = nova >= 1; elMeter.classList.toggle('ready', r); elLabel.textContent = r ? 'NOVA READY — CLICK' : 'CHARGING NOVA'; }
+    const n = Math.round(nova * 100); if (hs.nova !== n) { elFill.style.width = n + '%'; hs.nova = n; const r = nova >= 1; elMeter.classList.toggle('ready', r); novaBtn.classList.toggle('ready', r); elLabel.textContent = r ? (isTouch ? 'NOVA READY — TAP' : 'NOVA READY — CLICK') : 'CHARGING NOVA'; }
     if (hs.lives !== P.lives) { for (let i = 0; i < livesEls.length; i++) livesEls[i].classList.toggle('gone', i >= P.lives); hs.lives = P.lives; }
   }
   function bumpCombo() { elCombo.classList.remove('bump'); void elCombo.offsetWidth; elCombo.classList.add('bump'); setTimeout(() => elCombo.classList.remove('bump'), 120); }
@@ -588,11 +636,11 @@
     initAudio();
     reset(); hs = {};
     mode = 'play'; paused = false;
-    document.body.className = 'playing';
+    setBody('playing');
     menu.classList.add('hidden'); over.classList.add('hidden'); pauseEl.classList.add('hidden');
   }
   function gameOver() {
-    mode = 'over'; document.body.className = '';
+    mode = 'over'; setBody('');
     const isBest = score > best;
     if (isBest) { best = score; try { localStorage.setItem('nova-best', String(best)); } catch (e) {} }
     $('finalScore').textContent = score.toLocaleString();
@@ -604,16 +652,56 @@
   }
   function setPause(v) {
     if (mode !== 'play') return;
-    paused = v; pauseEl.classList.toggle('hidden', !v);
-    document.body.className = v ? '' : 'playing';
+    paused = v; pauseEl.classList.toggle('hidden', !v); if (v) pausedAt = performance.now();
+    setBody(v ? '' : 'playing');
   }
 
   $('playBtn').addEventListener('click', start);
   $('againBtn').addEventListener('click', start);
-  pauseEl.addEventListener('click', () => setPause(false));
+  let pausedAt = 0;
+  pauseEl.addEventListener('click', () => { if (performance.now() - pausedAt > 400) setPause(false); });
 
-  C.addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; });
-  C.addEventListener('pointerdown', e => { ptr.x = e.clientX; ptr.y = e.clientY; if (mode === 'play' && !paused) triggerNova(); });
+  function markTouch() {
+    if (isTouch) return;
+    isTouch = true;
+    document.body.classList.add('touch');
+    resize();
+  }
+  if (isTouch) document.body.classList.add('touch');
+
+  // touch: drag anywhere to steer (like a trackpad), so your finger never covers the orb.
+  // a second finger tap, or the NOVA button, detonates.
+  let drag = null;
+  const SENS = 1.4;
+  C.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') {
+      markTouch();
+      if (drag && drag.id !== e.pointerId) { if (mode === 'play' && !paused) triggerNova(); return; }
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (P) { ptr.x = P.x; ptr.y = P.y; }
+      return;
+    }
+    ptr.x = e.clientX / VIEW; ptr.y = e.clientY / VIEW;
+    if (mode === 'play' && !paused) triggerNova();
+  });
+  C.addEventListener('pointermove', e => {
+    if (e.pointerType === 'touch') {
+      if (!drag || drag.id !== e.pointerId) return;
+      const dx = (e.clientX - drag.x) / VIEW * SENS, dy = (e.clientY - drag.y) / VIEW * SENS;
+      drag.x = e.clientX; drag.y = e.clientY;
+      ptr.x = Math.max(0, Math.min(W, ptr.x + dx));
+      ptr.y = Math.max(0, Math.min(H, ptr.y + dy));
+      return;
+    }
+    ptr.x = e.clientX / VIEW; ptr.y = e.clientY / VIEW;
+  });
+  const endDrag = e => { if (drag && drag.id === e.pointerId) drag = null; };
+  C.addEventListener('pointerup', endDrag);
+  C.addEventListener('pointercancel', endDrag);
+  novaBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); markTouch(); if (mode === 'play' && !paused) triggerNova(); });
+  pauseBtn.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); setPause(true); });
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('dblclick', e => e.preventDefault());
   window.addEventListener('keydown', e => {
     const k = e.key.toLowerCase();
     if (k === ' ') { e.preventDefault(); if (mode === 'play' && !paused) triggerNova(); }

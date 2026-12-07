@@ -13,6 +13,8 @@ A neon arcade survival game that runs in your browser. No install needed.
 | **Detonate** | When the bar is full, **click** or press **Space** to blow up everything nearby |
 | **Pause / Mute** | **P** / **M** |
 
+**On a phone:** drag anywhere on the screen to steer (your finger never covers the orb), and tap the **NOVA** button (or tap with a second finger) to detonate. The pause button is at the top. It works in portrait or landscape and vibrates when you get hit on Android.
+
 Avoid the pink seekers, the orange darts (watch for their aim line) and the green swarms.
 You have 3 lives, and the game speeds up the longer you survive. Your best score is saved in your browser.
 
