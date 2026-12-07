@@ -744,6 +744,42 @@
     return geo;
   }
   const flag = cc => (cc && /^[A-Z]{2}$/.test(cc)) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '🌐';
+
+  // ---------- swear-word filter for leaderboard names & places ----------
+  // BAD_PARTS are blocked anywhere inside a word ("xfuckx"); BAD_WORDS only as whole words,
+  // because they're also inside normal words (e.g. "ass" in "class", "lund" in "Lund").
+  // The same strong list is enforced again in the Firestore security rules.
+  const BAD_PARTS = ['fuck', 'fuk', 'fck', 'bullshit', 'shithead', 'shitty', 'shitface', 'dipshit', 'bitch', 'biatch', 'cunt', 'whore', 'slut', 'nigg', 'faggot', 'asshole',
+    'bastard', 'motherf', 'pussy', 'dickhead', 'jackass', 'retard', 'wanker', 'twat', 'bollock', 'porno', 'penis', 'vagina',
+    'chutiy', 'chutia', 'chodu', 'bhenchod', 'behenchod', 'bhanchod', 'madarchod', 'maderchod', 'bhosd', 'bhosad',
+    'gandu', 'gaandu', 'harami', 'haramkhor', 'lavda', 'lavde', 'lawda', 'lowda', 'lodu', 'zavad', 'zhavad', 'jhavad',
+    'bhadw', 'bhadv', 'chinal', 'raand', 'kutiya', 'kamina', 'betichod', 'jhaat', 'jhant',
+    'चूत', 'चुत', 'चोद', 'भोसड', 'गांडू', 'गांड', 'लौड़', 'लंड', 'रंडी', 'हरामी', 'कमीन'];
+  const BAD_WORDS = ['shit', 'shits', 'porn', 'tatti', 'ass', 'arse', 'dick', 'cock', 'fag', 'rape', 'rapist', 'randi', 'lund', 'gand', 'gaand', 'mc', 'bc',
+    'mkc', 'bkl', 'bsdk', 'bsdke', 'wtf', 'stfu', 'kys', 'tits', 'boobs', 'cum', 'hoe', 'sex', 'sexy', 'nazi', 'hitler',
+    'lauda', 'loda', 'kutta', 'kutte', 'saala', 'saali', 'suar', 'gadha'];
+  const dedupe = w => w.replace(/(.)\1+/g, '$1');
+  const BAD_PARTS_D = BAD_PARTS.map(dedupe);
+  const BAD_WORDS_D = new Set(BAD_WORDS.map(dedupe));
+  const LEET = { '0': 'o', '1': 'i', '!': 'i', '|': 'i', '3': 'e', '4': 'a', '@': 'a', '5': 's', '$': 's', '7': 't', '8': 'b', '9': 'g', '+': 't' };
+  function isRude(text) {
+    if (!text) return false;
+    let t = String(text).toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '');
+    t = t.replace(/[01!|34@57$89+]/g, c => LEET[c] || c);
+    const raw = t.split(/[^a-zऀ-ॿ]+/).filter(Boolean);
+    // glue spaced-out letters back together: "f u c k" -> "fuck"
+    const words = [];
+    raw.forEach(w => {
+      if (w.length === 1 && words.length && words[words.length - 1].single) words[words.length - 1].w += w;
+      else words.push({ w, single: w.length === 1 });
+    });
+    return words.some(({ w }) => {
+      const d = dedupe(w);
+      return BAD_WORDS_D.has(d) || BAD_WORDS_D.has(w) || BAD_PARTS_D.some(p => d.includes(p) || w.includes(p));
+    });
+  }
+  const safeName = n => isRude(n) ? 'Player' : n;
+  const safePlace = p => isRude(p) ? '' : p;
   const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} _.,'\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
   async function fetchTop() {
@@ -791,8 +827,8 @@
       if (r.id === myLastId) li.className = 'me';
       const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
       const who = document.createElement('span'); who.className = 'who';
-      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.name;
-      const pl = document.createElement('div'); pl.className = 'pl'; pl.textContent = flag(r.cc) + '  ' + (r.place || 'Somewhere on Earth');
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = safeName(r.name);
+      const pl = document.createElement('div'); pl.className = 'pl'; pl.textContent = flag(r.cc) + '  ' + (safePlace(r.place) || 'Somewhere on Earth');
       who.append(nm, pl);
       const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = r.score.toLocaleString();
       li.append(rk, who, sc);
@@ -828,7 +864,7 @@
       if (finalScore > rows[0].score) { wr.innerHTML = '<b>★ NEW WORLD RECORD ★</b> Submit it!'; return; }
       wr.textContent = 'World record: ';
       const b = document.createElement('b'); b.textContent = rows[0].score.toLocaleString();
-      wr.append(b, document.createTextNode(` by ${rows[0].name}, ${flag(rows[0].cc)} ${rows[0].place || 'somewhere'}`));
+      wr.append(b, document.createTextNode(` by ${safeName(rows[0].name)}, ${flag(rows[0].cc)} ${safePlace(rows[0].place) || 'somewhere'}`));
     }).catch(() => {});
   }
 
@@ -839,6 +875,8 @@
     const name = clean($('inName').value, 16);
     const place = clean($('inPlace').value, 40);
     if (!name) { msg.textContent = 'Type your name first.'; $('inName').focus(); return; }
+    if (isRude($('inName').value) || isRude(name)) { msg.textContent = "That name isn't allowed. Please pick a different one."; $('inName').focus(); return; }
+    if (isRude($('inPlace').value) || isRude(place)) { msg.textContent = "That place isn't allowed. Please type a real city or leave it empty."; $('inPlace').focus(); return; }
     submitted = true;
     $('submitBtn').disabled = true;
     msg.textContent = 'Sending…';
