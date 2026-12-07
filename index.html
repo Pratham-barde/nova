@@ -689,6 +689,7 @@
   const menu = $('menu'), over = $('over'), pauseEl = $('pause');
   function start() {
     initAudio();
+    trackPlay();
     reset(); hs = {};
     mode = 'play'; paused = false;
     setBody('playing');
@@ -858,6 +859,35 @@
     }
   });
   $('inName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('inPlace').focus(); } });
+
+
+  // ---------- anonymous visit + play counter (for stats.html) ----------
+  // Stores only: a random browser id, the date, country code, mobile/desktop. No names, no IPs.
+  const dayIST = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date()); } catch (e) { return new Date().toISOString().slice(0, 10); } };
+  const countOn = () => lbOn() && /\.github\.io$/.test(location.hostname);
+  function fsCreate(col, fields) {
+    return fetch(`${LB_BASE()}/${col}?key=${LB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) });
+  }
+  function trackVisit() {
+    if (!countOn()) return;
+    try { if (sessionStorage.getItem('nova-visit')) return; sessionStorage.setItem('nova-visit', '1'); } catch (e) {}
+    let vid = 'anon', isNew = true;
+    try {
+      vid = localStorage.getItem('nova-vid');
+      if (vid) isNew = false;
+      else { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); localStorage.setItem('nova-vid', vid); }
+    } catch (e) { vid = 'anon'; }
+    detectPlace().then(g => fsCreate('visits', {
+      vid: { stringValue: String(vid).slice(0, 40) }, day: { stringValue: dayIST() },
+      cc: { stringValue: (g.cc || '').slice(0, 2) }, dev: { stringValue: isTouch ? 'mobile' : 'desktop' },
+      newv: { booleanValue: isNew }, ts: { timestampValue: new Date().toISOString() }
+    })).catch(() => {});
+  }
+  function trackPlay() {
+    if (!countOn()) return;
+    fsCreate('plays', { day: { stringValue: dayIST() }, ts: { timestampValue: new Date().toISOString() } }).catch(() => {});
+  }
+  setTimeout(trackVisit, 800);
 
   $('playBtn').addEventListener('click', start);
   $('againBtn').addEventListener('click', start);
