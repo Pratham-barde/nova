@@ -22,10 +22,6 @@ You have 3 lives, and the game speeds up the longer you survive. Your best score
 After each game you can submit your score with your name and (optionally) your city. The **🏆 World Leaderboard** shows the top 10 players everywhere, with country flags.
 Scores are stored in Firebase Firestore. Anyone can read them and add a valid score, but nobody can edit or delete them.
 
-## Site stats
-See how many people visited and played: **https://pratham-barde.github.io/nova/stats.html**
-(anonymous counts only: no names, no IP addresses).
-
 ## Features
 - Warping neon grid, particles, screen shake and slow-motion on big hits
 - Sound effects generated in the browser (no audio files)

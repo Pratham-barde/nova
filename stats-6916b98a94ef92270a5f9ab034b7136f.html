@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#06040f">
+<title>NOVA · Site stats</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2306040f'/%3E%3Ccircle cx='32' cy='32' r='14' fill='none' stroke='%235af0ff' stroke-width='4'/%3E%3Ccircle cx='32' cy='32' r='6' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  .viz-root{
+    color-scheme:dark;
+    --bg:#06040f;
+    --surface-1:#100c1f;
+    --border:rgba(255,255,255,.08);
+    --text-primary:#efefef;
+    --text-secondary:#9c9aa8;
+    --grid:rgba(255,255,255,.07);
+    --series-1:#338ced;   /* visits / single-series bars */
+    --series-2:#e76624;   /* second category (desktop) */
+    --accent:#5af0ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:#06040f}
+  body{font-family:'Space Grotesk',system-ui,sans-serif;color:var(--text-primary);-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1040px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top)) 20px 48px}
+  header{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+  h1{font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(26px,4vw,38px);letter-spacing:.08em;margin:0;
+     background:linear-gradient(180deg,#fff 10%,#5af0ff 60%,#7b5cff 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{color:var(--text-secondary);font-size:13px;margin-top:6px;letter-spacing:.03em}
+  .actions{display:flex;gap:10px;align-items:center}
+  .btn{font-family:inherit;font-size:13px;color:var(--text-primary);background:var(--surface-1);border:1px solid var(--border);border-radius:999px;padding:9px 16px;cursor:pointer;text-decoration:none}
+  .btn:hover{border-color:rgba(255,255,255,.25)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+  .tile{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:16px 18px}
+  .tile .lbl{font-size:12px;color:var(--text-secondary);letter-spacing:.06em;text-transform:uppercase}
+  .tile .val{font-family:Orbitron,sans-serif;font-weight:700;font-size:30px;margin-top:8px;font-variant-numeric:tabular-nums}
+  .tile .note{font-size:12px;color:var(--text-secondary);margin-top:4px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  @media (max-width:760px){.grid2{grid-template-columns:1fr}}
+  .card{background:var(--surface-1);border:1px solid var(--border);border-radius:16px;padding:18px 18px 14px;margin-bottom:16px;position:relative}
+  .card h2{font-size:15px;font-weight:500;margin:0}
+  .card .desc{font-size:12px;color:var(--text-secondary);margin:4px 0 12px}
+  .chart{width:100%;position:relative}
+  .chart svg{display:block;width:100%;height:auto;overflow:visible}
+  .axis{fill:var(--text-secondary);font-size:11px;font-family:'Space Grotesk',sans-serif}
+  .tip{position:absolute;pointer-events:none;background:#1c1830;border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:8px 11px;font-size:12px;
+       white-space:nowrap;opacity:0;transform:translate(-50%,-100%);transition:opacity .12s;z-index:5;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  .tip b{font-weight:500;color:var(--text-primary)}
+  .tip .k{color:var(--text-secondary)}
+  .hbars{display:flex;flex-direction:column;gap:8px}
+  .hrow{display:grid;grid-template-columns:minmax(90px,160px) 1fr 52px;align-items:center;gap:10px;font-size:13px}
+  .hrow .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hrow .track{height:12px;border-radius:0 4px 4px 0;position:relative}
+  .hrow .bar{height:12px;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
+  .hrow .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
+  .split{display:flex;height:16px;gap:2px;margin:6px 0 14px}
+  .split div{height:100%}
+  .split div:first-child{border-radius:4px 0 0 4px}
+  .split div:last-child{border-radius:0 4px 4px 0}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+  .legend em{font-style:normal;color:var(--text-secondary)}
+  details{margin-top:8px}
+  summary{cursor:pointer;color:var(--text-secondary);font-size:13px}
+  table{border-collapse:collapse;width:100%;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--border)}
+  th{color:var(--text-secondary);font-weight:500}
+  td.r,th.r{text-align:right}
+  .empty{color:var(--text-secondary);font-size:13px;padding:18px 0}
+  .status{color:var(--text-secondary);font-size:13px;margin:0 0 16px;min-height:18px}
+  footer{color:var(--text-secondary);font-size:12px;margin-top:22px;line-height:1.6}
+</style>
+</head>
+<body class="viz-root">
+<div class="wrap">
+  <header>
+    <div>
+      <h1>NOVA STATS</h1>
+      <div class="sub">Who's been playing your game · days in India time</div>
+    </div>
+    <div class="actions">
+      <span class="sub" id="updated"></span>
+      <button class="btn" id="refresh">↻ Refresh</button>
+      <a class="btn" href="./">▶ Play NOVA</a>
+    </div>
+  </header>
+
+  <div class="status" id="status">Loading…</div>
+
+  <section class="kpis" aria-label="Totals">
+    <div class="tile"><div class="lbl">Visits</div><div class="val" id="kVisits">–</div><div class="note" id="kVisitsToday">&nbsp;</div></div>
+    <div class="tile"><div class="lbl">Unique visitors</div><div class="val" id="kUnique">–</div><div class="note">different browsers</div></div>
+    <div class="tile"><div class="lbl">Games played</div><div class="val" id="kPlays">–</div><div class="note" id="kPlaysToday">&nbsp;</div></div>
+    <div class="tile"><div class="lbl">Scores submitted</div><div class="val" id="kScores">–</div><div class="note">to the world leaderboard</div></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Visits per day</h2>
+      <div class="desc">Last 14 days</div>
+      <div class="chart" id="chartVisits"></div>
+    </section>
+    <section class="card">
+      <h2>Games played per day</h2>
+      <div class="desc">Last 14 days</div>
+      <div class="chart" id="chartPlays"></div>
+    </section>
+  </div>
+
+  <div class="grid2">
+    <section class="card">
+      <h2>Where visitors are from</h2>
+      <div class="desc" id="cDesc">Top countries</div>
+      <div class="hbars" id="countries"></div>
+    </section>
+    <section class="card">
+      <h2>Phone or computer</h2>
+      <div class="desc">All visits</div>
+      <div id="devices"></div>
+    </section>
+  </div>
+
+  <section class="card">
+    <details>
+      <summary>Show the daily numbers as a table</summary>
+      <table id="table"><thead><tr><th>Day</th><th class="r">Visits</th><th class="r">Games played</th></tr></thead><tbody></tbody></table>
+    </details>
+  </section>
+
+  <footer>
+    A "visit" is one browser session on the game page; "unique visitors" counts each browser once.
+    Nothing personal is stored: just a random browser ID, the date, the country, and phone vs computer.
+    Counting started on 7 December 2026.
+  </footer>
+</div>
+
+<script>
+(() => {
+  const P = 'nova-leaderboard-8b593';
+  const KEY = 'AIzaSyAuF_1MzdEUQO5tjb9ImwkeUSXHKSKt-GU';
+  const BASE = `https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents`;
+  const $ = id => document.getElementById(id);
+  const fmt = n => Number(n).toLocaleString('en-IN');
+
+  const dayIST = d => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(d);
+  function lastDays(n) {
+    const out = [], now = Date.now();
+    for (let i = n - 1; i >= 0; i--) out.push(dayIST(new Date(now - i * 86400000)));
+    return [...new Set(out)];
+  }
+  const shortDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+  const longDay = s => { const [y, m, d] = s.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }); };
+
+  function filter(field, value) {
+    const v = typeof value === 'boolean' ? { booleanValue: value } : { stringValue: value };
+    return { fieldFilter: { field: { fieldPath: field }, op: 'EQUAL', value: v } };
+  }
+  async function count(col, where) {
+    const q = { from: [{ collectionId: col }] };
+    if (where) q.where = where;
+    const r = await fetch(`${BASE}:runAggregationQuery?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: q, aggregations: [{ alias: 'c', count: {} }] } }) });
+    if (!r.ok) throw new Error(col + ' ' + r.status);
+    const j = await r.json();
+    return parseInt(j[0].result.aggregateFields.c.integerValue, 10);
+  }
+  async function recentCountries(limit) {
+    const r = await fetch(`${BASE}:runQuery?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'visits' }], select: { fields: [{ fieldPath: 'cc' }] },
+        orderBy: [{ field: { fieldPath: 'ts' }, direction: 'DESCENDING' }], limit } }) });
+    if (!r.ok) throw new Error('countries ' + r.status);
+    const rows = (await r.json()).filter(x => x.document);
+    const m = new Map();
+    rows.forEach(x => { const cc = (x.document.fields && x.document.fields.cc && x.document.fields.cc.stringValue) || ''; m.set(cc, (m.get(cc) || 0) + 1); });
+    return { total: rows.length, list: [...m.entries()].sort((a, b) => b[1] - a[1]) };
+  }
+
+  const flag = cc => (cc && /^[A-Z]{2}$/.test(cc)) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '🌐';
+  let regionNames = null;
+  try { regionNames = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+  const countryName = cc => { if (!cc) return 'Unknown'; try { return regionNames ? regionNames.of(cc) : cc; } catch (e) { return cc; } };
+
+  // ---------- bar chart (single series, hover tooltip) ----------
+  function niceMax(v) {
+    if (v <= 4) return 4;
+    const p = Math.pow(10, Math.floor(Math.log10(v))), n = v / p;
+    return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * p;
+  }
+  function barChart(el, days, values, label) {
+    const W = 480, H = 220, padL = 34, padR = 6, padT = 10, padB = 26;
+    const max = niceMax(Math.max(1, ...values));
+    const iw = W - padL - padR, ih = H - padT - padB;
+    const slot = iw / days.length, bw = Math.max(4, Math.min(22, slot - 6));
+    const y = v => padT + ih - (v / max) * ih;
+    const ticks = [0, max / 2, max];
+    let svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label} per day, last ${days.length} days">`;
+    ticks.forEach(t => {
+      svg += `<line x1="${padL}" x2="${W - padR}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)" stroke-width="1"/>`;
+      svg += `<text class="axis" x="${padL - 8}" y="${y(t) + 4}" text-anchor="end">${fmt(Math.round(t))}</text>`;
+    });
+    days.forEach((d, i) => {
+      const cx = padL + slot * i + slot / 2, v = values[i];
+      if (v > 0) {
+        const top = y(v), x0 = cx - bw / 2, base = padT + ih, r = Math.min(4, bw / 2, base - top);
+        svg += `<path d="M${x0},${base} V${top + r} Q${x0},${top} ${x0 + r},${top} H${x0 + bw - r} Q${x0 + bw},${top} ${x0 + bw},${top + r} V${base} Z" fill="var(--series-1)"/>`;
+      }
+      if (i % 2 === (days.length - 1) % 2) svg += `<text class="axis" x="${cx}" y="${H - 8}" text-anchor="middle">${shortDay(d)}</text>`;
+      svg += `<rect class="hit" data-i="${i}" x="${padL + slot * i}" y="${padT}" width="${slot}" height="${ih}" fill="transparent"/>`;
+    });
+    svg += `<line x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}" stroke="rgba(255,255,255,.18)" stroke-width="1"/></svg>`;
+    el.innerHTML = svg + '<div class="tip"></div>';
+    const tip = el.querySelector('.tip'), svgEl = el.querySelector('svg');
+    svgEl.querySelectorAll('.hit').forEach(h => {
+      const show = () => {
+        const i = +h.dataset.i;
+        tip.innerHTML = `<span class="k">${longDay(days[i])}</span><br><b>${fmt(values[i])}</b> ${label.toLowerCase()}`;
+        const rect = svgEl.getBoundingClientRect(), sx = rect.width / W;
+        const cx = (padL + slot * i + slot / 2) * sx, top = y(values[i]) * (rect.height / H);
+        tip.style.left = Math.max(60, Math.min(rect.width - 60, cx)) + 'px';
+        tip.style.top = (top - 8) + 'px';
+        tip.style.opacity = 1;
+        h.setAttribute('fill', 'rgba(255,255,255,.04)');
+      };
+      const hide = () => { tip.style.opacity = 0; h.setAttribute('fill', 'transparent'); };
+      h.addEventListener('mouseenter', show); h.addEventListener('mouseleave', hide);
+      h.addEventListener('touchstart', show, { passive: true });
+    });
+  }
+
+  function renderCountries(data) {
+    const el = $('countries');
+    if (!data.total) { el.innerHTML = '<div class="empty">No visits yet.</div>'; return; }
+    $('cDesc').textContent = data.total >= 500 ? 'Top countries in the last 500 visits' : `Top countries · ${fmt(data.total)} visits`;
+    const top = data.list.slice(0, 8), max = top[0][1];
+    el.innerHTML = '';
+    top.forEach(([cc, n]) => {
+      const row = document.createElement('div'); row.className = 'hrow';
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = `${flag(cc)}  ${countryName(cc)}`;
+      const track = document.createElement('div'); track.className = 'track';
+      const bar = document.createElement('div'); bar.className = 'bar'; bar.style.width = (n / max * 100) + '%';
+      track.appendChild(bar);
+      const c = document.createElement('div'); c.className = 'n'; c.textContent = fmt(n);
+      row.append(nm, track, c); el.appendChild(row);
+    });
+  }
+
+  function renderDevices(mobile, desktop) {
+    const el = $('devices'), total = mobile + desktop;
+    if (!total) { el.innerHTML = '<div class="empty">No visits yet.</div>'; return; }
+    const pm = Math.round(mobile / total * 100), pd = 100 - pm;
+    el.innerHTML = `
+      <div class="split" role="img" aria-label="${pm}% phone, ${pd}% computer">
+        ${mobile ? `<div style="width:${pm}%;background:var(--series-1)"></div>` : ''}
+        ${desktop ? `<div style="width:${pd}%;background:var(--series-2)"></div>` : ''}
+      </div>
+      <div class="legend">
+        <span><i style="background:var(--series-1)"></i>📱 Phone <b>${pm}%</b> <em>${fmt(mobile)}</em></span>
+        <span><i style="background:var(--series-2)"></i>💻 Computer <b>${pd}%</b> <em>${fmt(desktop)}</em></span>
+      </div>`;
+  }
+
+  async function load() {
+    $('status').textContent = 'Loading…';
+    const days = lastDays(14), today = days[days.length - 1];
+    try {
+      const [visits, unique, plays, scores, mobile, desktop, countries, vDays, pDays] = await Promise.all([
+        count('visits'), count('visits', filter('newv', true)), count('plays'), count('scores'),
+        count('visits', filter('dev', 'mobile')), count('visits', filter('dev', 'desktop')),
+        recentCountries(500),
+        Promise.all(days.map(d => count('visits', filter('day', d)))),
+        Promise.all(days.map(d => count('plays', filter('day', d)))),
+      ]);
+      $('kVisits').textContent = fmt(visits);
+      $('kVisitsToday').textContent = `${fmt(vDays[vDays.length - 1])} today`;
+      $('kUnique').textContent = fmt(unique);
+      $('kPlays').textContent = fmt(plays);
+      $('kPlaysToday').textContent = `${fmt(pDays[pDays.length - 1])} today`;
+      $('kScores').textContent = fmt(scores);
+      barChart($('chartVisits'), days, vDays, 'Visits');
+      barChart($('chartPlays'), days, pDays, 'Games');
+      renderCountries(countries);
+      renderDevices(mobile, desktop);
+      const tb = $('table').querySelector('tbody'); tb.innerHTML = '';
+      [...days].reverse().forEach((d, k) => {
+        const i = days.length - 1 - k;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${longDay(d)}${d === today ? ' (today)' : ''}</td><td class="r">${fmt(vDays[i])}</td><td class="r">${fmt(pDays[i])}</td>`;
+        tb.appendChild(tr);
+      });
+      $('status').textContent = visits ? '' : 'No visits counted yet. Share your game link and check back!';
+      $('updated').textContent = 'Updated ' + new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+    } catch (e) {
+      $('status').textContent = "Couldn't load the stats. Check your internet connection and press Refresh.";
+    }
+  }
+  $('refresh').addEventListener('click', load);
+  load();
+})();
+</script>
+</body>
+</html>
