@@ -96,6 +96,41 @@
     .how{display:none}
     .tag{margin-bottom:24px}
   }
+
+  /* ---------- online leaderboard ---------- */
+  .screen{overflow-y:auto;justify-content:safe center;padding:24px 0;box-sizing:border-box;touch-action:pan-y}
+  .btn2{font-family:Orbitron,sans-serif;font-weight:700;font-size:13px;letter-spacing:.22em;padding:12px 26px;color:#ffd65a;background:rgba(255,214,90,.06);
+    border:1px solid rgba(255,214,90,.45);border-radius:999px;cursor:pointer;margin-top:16px;transition:background .2s}
+  .btn2:hover{background:rgba(255,214,90,.15)}
+  .btn2:disabled{opacity:.5;cursor:default}
+  .wr{font-size:13px;color:rgba(255,255,255,.6);margin:-18px 0 20px;letter-spacing:.04em;padding:0 16px;min-height:18px}
+  .wr b{color:#ffd65a;font-weight:500}
+  .sform{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;padding:0 16px}
+  .sform input{font-family:'Space Grotesk',sans-serif;font-size:16px;color:#fff;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);
+    border-radius:10px;padding:11px 14px;width:170px;outline:none;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+  .sform input::placeholder{color:rgba(255,255,255,.35)}
+  .sform input:focus{border-color:#5af0ff;box-shadow:0 0 12px rgba(90,240,255,.35)}
+  .sform .btn2{margin-top:0}
+  .smsg{min-height:20px;font-size:13px;color:rgba(255,255,255,.65);margin:10px 0 18px;letter-spacing:.04em;padding:0 16px}
+  .row2{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center}
+  .row2 .btn2{margin-top:0}
+  .lbbox{width:min(520px,92vw);display:flex;flex-direction:column;align-items:center}
+  .lbtitle{font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(22px,4.5vw,34px);letter-spacing:.12em;padding-left:.12em;text-shadow:0 0 20px rgba(90,240,255,.5)}
+  .lbsub{font-size:12px;letter-spacing:.2em;color:rgba(255,255,255,.45);margin:8px 0 18px;text-transform:uppercase}
+  .lblist{list-style:none;margin:0 0 24px;padding:0;width:100%}
+  .lblist li{display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;margin-bottom:6px;
+    background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07);text-align:left}
+  .lblist li.me{border-color:#5af0ff;background:rgba(90,240,255,.09);box-shadow:0 0 18px rgba(90,240,255,.2)}
+  .lblist .rk{font-family:Orbitron,sans-serif;font-weight:900;font-size:16px;color:rgba(255,255,255,.45)}
+  .lblist li:nth-child(1) .rk{color:#ffd65a;text-shadow:0 0 10px #ffd65a}
+  .lblist li:nth-child(2) .rk{color:#dfe8f2}
+  .lblist li:nth-child(3) .rk{color:#e8a070}
+  .lblist .who{min-width:0}
+  .lblist .nm{font-weight:500;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lblist .pl{font-size:12px;color:rgba(255,255,255,.5);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .lblist .sc{font-family:Orbitron,sans-serif;font-weight:700;font-size:16px}
+  .lbempty{color:rgba(255,255,255,.55);font-size:14px;padding:22px;text-align:center}
+  #lb{z-index:6;background:rgba(6,4,15,.88);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 </style>
 </head>
 <body>
@@ -119,6 +154,7 @@
     <div><b><span class="dot" style="background:#ff9a3c;box-shadow:0 0 10px #ff9a3c"></span>DETONATE</b>When it's full, <span class="k-only">click or press Space</span><span class="t-only">tap the NOVA button</span> to blow everything nearby apart.</div>
   </div>
   <button class="btn" id="playBtn">PLAY</button>
+  <button class="btn2" id="lbBtnMenu">🏆 WORLD LEADERBOARD</button>
   <div class="small"><span class="k-only">P pause · M mute · sound on</span><span class="t-only">Turn your sound on · works in portrait or landscape</span></div>
 </div>
 
@@ -131,8 +167,27 @@
     <div>Destroyed<b id="stKills">0</b></div>
     <div>Best combo<b id="stCombo">x1</b></div>
   </div>
-  <button class="btn" id="againBtn">AGAIN</button>
+  <div class="wr" id="worldRec"></div>
+  <form class="sform" id="submitForm" autocomplete="off">
+    <input id="inName" maxlength="16" placeholder="Your name" enterkeyhint="next">
+    <input id="inPlace" maxlength="40" placeholder="City, Country (optional)" enterkeyhint="send">
+    <button type="submit" class="btn2" id="submitBtn">SUBMIT SCORE</button>
+  </form>
+  <div class="smsg" id="submitMsg"></div>
+  <div class="row2">
+    <button class="btn" id="againBtn">AGAIN</button>
+    <button class="btn2" id="lbBtnOver">🏆 LEADERBOARD</button>
+  </div>
   <div class="small k-only">or press Enter</div>
+</div>
+
+<div class="screen hidden" id="lb">
+  <div class="lbbox">
+    <div class="lbtitle">WORLD LEADERBOARD</div>
+    <div class="lbsub" id="lbSub">Top 10 players, everywhere</div>
+    <ol class="lblist" id="lbList"></ol>
+    <button class="btn" id="lbClose">BACK</button>
+  </div>
 </div>
 
 <div class="screen hidden" id="pause">
@@ -637,7 +692,8 @@
     reset(); hs = {};
     mode = 'play'; paused = false;
     setBody('playing');
-    menu.classList.add('hidden'); over.classList.add('hidden'); pauseEl.classList.add('hidden');
+    menu.classList.add('hidden'); over.classList.add('hidden'); pauseEl.classList.add('hidden'); lbEl.classList.add('hidden');
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   }
   function gameOver() {
     mode = 'over'; setBody('');
@@ -649,12 +705,159 @@
     $('stKills').textContent = kills;
     $('stCombo').textContent = 'x' + maxCombo;
     over.classList.remove('hidden');
+    setupSubmit();
   }
   function setPause(v) {
     if (mode !== 'play') return;
     paused = v; pauseEl.classList.toggle('hidden', !v); if (v) pausedAt = performance.now();
     setBody(v ? '' : 'playing');
   }
+
+
+  // ---------- online leaderboard (Firebase Firestore, REST API) ----------
+  const LB = { projectId: 'nova-leaderboard-8b593', apiKey: 'AIzaSyAuF_1MzdEUQO5tjb9ImwkeUSXHKSKt-GU' };   // Firebase web config (public by design; the database rules keep it safe)
+  const lbOn = () => !!(LB.projectId && LB.apiKey);
+  const LB_BASE = () => `https://firestore.googleapis.com/v1/projects/${LB.projectId}/databases/(default)/documents`;
+  const lbEl = $('lb'), lbList = $('lbList');
+  let geo = null, myLastId = null, submitted = false, finalScore = 0;
+
+  async function detectPlace() {
+    if (geo) return geo;
+    geo = { place: '', cc: '', country: '' };
+    try {
+      const r = await fetch('https://ipapi.co/json/');
+      if (r.ok) {
+        const j = await r.json();
+        if (j && j.country_code) {
+          geo.cc = j.country_code; geo.country = j.country_name || '';
+          geo.place = [j.city, j.country_name].filter(Boolean).join(', ');
+        }
+      }
+    } catch (e) {}
+    if (!geo.cc) {
+      try {
+        const reg = new Intl.Locale(navigator.language).maximize().region;
+        if (reg) { geo.cc = reg; geo.country = new Intl.DisplayNames(['en'], { type: 'region' }).of(reg); geo.place = geo.country; }
+      } catch (e) {}
+    }
+    return geo;
+  }
+  const flag = cc => (cc && /^[A-Z]{2}$/.test(cc)) ? String.fromCodePoint(...[...cc].map(c => 127397 + c.charCodeAt(0))) : '🌐';
+  const clean = (v, n) => String(v || '').replace(/[^\p{L}\p{N} _.,'\-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+  async function fetchTop() {
+    const body = { structuredQuery: { from: [{ collectionId: 'scores' }], orderBy: [{ field: { fieldPath: 'score' }, direction: 'DESCENDING' }], limit: 60 } };
+    const r = await fetch(`${LB_BASE()}:runQuery?key=${LB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('leaderboard ' + r.status);
+    const rows = (await r.json()).filter(x => x.document).map(x => {
+      const f = x.document.fields || {};
+      return { id: x.document.name, name: (f.name && f.name.stringValue) || '???', place: (f.place && f.place.stringValue) || '',
+        cc: (f.cc && f.cc.stringValue) || '', score: parseInt((f.score && f.score.integerValue) || '0', 10) };
+    });
+    // one entry per player (their best), top 10
+    const seen = new Set(), out = [];
+    for (const row of rows) {
+      const k = row.name.toLowerCase() + '|' + row.place.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k); out.push(row);
+      if (out.length >= 10) break;
+    }
+    return out;
+  }
+  async function postScore(name, place, cc, sc) {
+    const body = { fields: { name: { stringValue: name }, place: { stringValue: place }, cc: { stringValue: cc },
+      score: { integerValue: String(sc) }, ts: { timestampValue: new Date().toISOString() } } };
+    const r = await fetch(`${LB_BASE()}/scores?key=${LB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('submit ' + r.status);
+    return (await r.json()).name;
+  }
+  async function countAbove(sc) {
+    const body = { structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: 'scores' }],
+      where: { fieldFilter: { field: { fieldPath: 'score' }, op: 'GREATER_THAN', value: { integerValue: String(sc) } } } },
+      aggregations: [{ alias: 'c', count: {} }] } };
+    const r = await fetch(`${LB_BASE()}:runAggregationQuery?key=${LB.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    if (!r.ok) throw new Error('count ' + r.status);
+    const j = await r.json();
+    return parseInt(j[0].result.aggregateFields.c.integerValue, 10);
+  }
+
+  function lbMessage(t) { lbList.innerHTML = ''; const d = document.createElement('div'); d.className = 'lbempty'; d.textContent = t; lbList.appendChild(d); }
+  function renderLB(rows) {
+    if (!rows.length) { lbMessage('No scores yet. Be the first!'); return; }
+    lbList.innerHTML = '';
+    rows.forEach((r, i) => {
+      const li = document.createElement('li');
+      if (r.id === myLastId) li.className = 'me';
+      const rk = document.createElement('span'); rk.className = 'rk'; rk.textContent = i + 1;
+      const who = document.createElement('span'); who.className = 'who';
+      const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = r.name;
+      const pl = document.createElement('div'); pl.className = 'pl'; pl.textContent = flag(r.cc) + '  ' + (r.place || 'Somewhere on Earth');
+      who.append(nm, pl);
+      const sc = document.createElement('span'); sc.className = 'sc'; sc.textContent = r.score.toLocaleString();
+      li.append(rk, who, sc);
+      lbList.appendChild(li);
+    });
+  }
+  async function openLB() {
+    lbEl.classList.remove('hidden');
+    if (!lbOn()) { lbMessage("The online leaderboard isn't switched on yet."); return; }
+    lbMessage('Loading…');
+    try { renderLB(await fetchTop()); }
+    catch (e) { lbMessage("Couldn't reach the leaderboard. Check your internet and try again."); }
+  }
+  $('lbBtnMenu').addEventListener('click', openLB);
+  $('lbBtnOver').addEventListener('click', openLB);
+  $('lbClose').addEventListener('click', () => lbEl.classList.add('hidden'));
+
+  function setupSubmit() {
+    submitted = false;
+    finalScore = score;
+    const form = $('submitForm'), msg = $('submitMsg'), wr = $('worldRec');
+    msg.textContent = ''; wr.textContent = '';
+    $('submitBtn').disabled = false;
+    form.style.display = (lbOn() && finalScore > 0) ? '' : 'none';
+    if (!lbOn()) return;
+    let savedName = '', savedPlace = null;
+    try { savedName = localStorage.getItem('nova-name') || ''; savedPlace = localStorage.getItem('nova-place'); } catch (e) {}
+    $('inName').value = savedName;
+    if (savedPlace !== null) $('inPlace').value = savedPlace;
+    else detectPlace().then(g => { if (!$('inPlace').value) $('inPlace').value = g.place; });
+    fetchTop().then(rows => {
+      if (!rows[0]) { if (finalScore > 0) { wr.innerHTML = '<b>No world record yet.</b> Submit yours!'; } return; }
+      if (finalScore > rows[0].score) { wr.innerHTML = '<b>★ NEW WORLD RECORD ★</b> Submit it!'; return; }
+      wr.textContent = 'World record: ';
+      const b = document.createElement('b'); b.textContent = rows[0].score.toLocaleString();
+      wr.append(b, document.createTextNode(` by ${rows[0].name}, ${flag(rows[0].cc)} ${rows[0].place || 'somewhere'}`));
+    }).catch(() => {});
+  }
+
+  $('submitForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (submitted || !lbOn()) return;
+    const msg = $('submitMsg');
+    const name = clean($('inName').value, 16);
+    const place = clean($('inPlace').value, 40);
+    if (!name) { msg.textContent = 'Type your name first.'; $('inName').focus(); return; }
+    submitted = true;
+    $('submitBtn').disabled = true;
+    msg.textContent = 'Sending…';
+    try { localStorage.setItem('nova-name', name); localStorage.setItem('nova-place', place); } catch (err) {}
+    const g = await detectPlace();
+    const cc = (place && g.country && place.toLowerCase().includes(g.country.toLowerCase())) ? g.cc : '';
+    try {
+      myLastId = await postScore(name, place, cc, finalScore);
+      let extra = '';
+      try { const above = await countAbove(finalScore); extra = ` You're #${above + 1} in the world!`; } catch (err) {}
+      msg.textContent = 'Score submitted!' + extra;
+      $('submitForm').style.display = 'none';
+      openLB();
+    } catch (err) {
+      submitted = false;
+      $('submitBtn').disabled = false;
+      msg.textContent = "Couldn't send it. Check your internet and try again.";
+    }
+  });
+  $('inName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); $('inPlace').focus(); } });
 
   $('playBtn').addEventListener('click', start);
   $('againBtn').addEventListener('click', start);
@@ -703,6 +906,8 @@
   document.addEventListener('gesturestart', e => e.preventDefault());
   document.addEventListener('dblclick', e => e.preventDefault());
   window.addEventListener('keydown', e => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (!lbEl.classList.contains('hidden')) { if (e.key === 'Escape') lbEl.classList.add('hidden'); return; }
     const k = e.key.toLowerCase();
     if (k === ' ') { e.preventDefault(); if (mode === 'play' && !paused) triggerNova(); }
     else if (k === 'p' || k === 'escape') setPause(!paused);
