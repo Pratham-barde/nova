@@ -1,0 +1,22 @@
+{
+  "id": "/nova/",
+  "name": "NOVA",
+  "short_name": "NOVA",
+  "description": "A neon arcade survival game. Collect sparks, charge your Nova, blow everything apart and climb the world leaderboard.",
+  "start_url": "/nova/?source=app",
+  "scope": "/nova/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#06040f",
+  "theme_color": "#06040f",
+  "categories": ["games", "entertainment"],
+  "lang": "en",
+  "dir": "ltr",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

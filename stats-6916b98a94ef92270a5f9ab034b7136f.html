@@ -214,21 +214,37 @@
     svg += `<line x1="${padL}" x2="${W - padR}" y1="${padT + ih}" y2="${padT + ih}" stroke="rgba(255,255,255,.18)" stroke-width="1"/></svg>`;
     el.innerHTML = svg + '<div class="tip"></div>';
     const tip = el.querySelector('.tip'), svgEl = el.querySelector('svg');
+    let active = null, hideTimer = null;
+    const hide = () => {
+      tip.style.opacity = 0;
+      if (active) active.setAttribute('fill', 'transparent');
+      active = null;
+    };
+    const show = h => {
+      if (active && active !== h) active.setAttribute('fill', 'transparent');
+      active = h;
+      const i = +h.dataset.i;
+      tip.innerHTML = `<span class="k">${longDay(days[i])}</span><br><b>${fmt(values[i])}</b> ${label.toLowerCase()}`;
+      const rect = svgEl.getBoundingClientRect(), sx = rect.width / W;
+      const cx = (padL + slot * i + slot / 2) * sx, top = y(values[i]) * (rect.height / H);
+      tip.style.left = Math.max(60, Math.min(rect.width - 60, cx)) + 'px';
+      tip.style.top = (top - 8) + 'px';
+      tip.style.opacity = 1;
+      h.setAttribute('fill', 'rgba(255,255,255,.04)');
+    };
     svgEl.querySelectorAll('.hit').forEach(h => {
-      const show = () => {
-        const i = +h.dataset.i;
-        tip.innerHTML = `<span class="k">${longDay(days[i])}</span><br><b>${fmt(values[i])}</b> ${label.toLowerCase()}`;
-        const rect = svgEl.getBoundingClientRect(), sx = rect.width / W;
-        const cx = (padL + slot * i + slot / 2) * sx, top = y(values[i]) * (rect.height / H);
-        tip.style.left = Math.max(60, Math.min(rect.width - 60, cx)) + 'px';
-        tip.style.top = (top - 8) + 'px';
-        tip.style.opacity = 1;
-        h.setAttribute('fill', 'rgba(255,255,255,.04)');
-      };
-      const hide = () => { tip.style.opacity = 0; h.setAttribute('fill', 'transparent'); };
-      h.addEventListener('mouseenter', show); h.addEventListener('mouseleave', hide);
-      h.addEventListener('touchstart', show, { passive: true });
+      h.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(h); });
+      h.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+      h.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse') return;
+        clearTimeout(hideTimer);
+        show(h);
+        hideTimer = setTimeout(hide, 2500);   // on phones the tooltip fades on its own
+      });
     });
+    // tapping anywhere else (or scrolling) clears it
+    document.addEventListener('pointerdown', e => { if (!el.contains(e.target)) hide(); });
+    window.addEventListener('scroll', hide, { passive: true });
   }
 
   function renderCountries(data) {
